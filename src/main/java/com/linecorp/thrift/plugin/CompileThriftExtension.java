@@ -21,6 +21,7 @@ import java.io.File;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.Directory;
 import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
@@ -29,6 +30,8 @@ public abstract class CompileThriftExtension {
     public abstract Property<Boolean> getVerbose();
 
     public abstract Property<String> getThriftExecutable();
+
+    public abstract RegularFileProperty getThriftExecutableFile();
 
     public abstract Property<Boolean> getNowarn();
 

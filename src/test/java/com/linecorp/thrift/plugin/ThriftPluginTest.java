@@ -29,6 +29,7 @@ import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.GradleRunner;
 import org.gradle.testkit.runner.TaskOutcome;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -182,6 +183,82 @@ public class ThriftPluginTest {
                                                .build();
 
         assertThat(gradle.getOutput()).contains("Reusing configuration cache.");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "java", "json" })
+    public void restoreGeneratedOutputsInAnotherCheckout(String generator) throws Exception {
+        final Path source = copyFile(Paths.get("src/test/resources/test.thrift"),
+                                     projectDir.resolve("src/main/thrift"));
+        final String options = "java".equals(generator) ? ", 'generated_annotations=undated'" : "";
+        Files.write(buildFile, Collections.singletonList(
+                "compileThrift {\n" +
+                "    thriftExecutableFile.set(file(\"" + thriftPathExpression + "\"))\n" +
+                "    autoDetectPlugin false\n" +
+                "    recurse true\n" +
+                "    generator '" + generator + "'" + options + "\n" +
+                "}\n"), StandardOpenOption.APPEND);
+
+        final Path settings = projectDir.resolve("settings.gradle");
+        final String cacheUri = projectDir.resolve("cache").toUri().toString();
+        Files.write(settings, Collections.singletonList(
+                "buildCache { local { directory = file(new URI('" + cacheUri + "')) } }"));
+
+        final GradleRunner original = cacheRunner(projectDir);
+        assertThat(original.build().task(":compileThrift").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+        final BuildResult warm = original.build();
+        assertThat(warm.getOutput()).contains("Reusing configuration cache.");
+        assertThat(warm.task(":compileThrift").getOutcome()).isEqualTo(TaskOutcome.UP_TO_DATE);
+
+        final Path relocated = Files.createDirectory(projectDir.resolve("relocated"));
+        copyFile(buildFile, relocated);
+        copyFile(settings, relocated);
+        final Path relocatedSource = copyFile(source, relocated.resolve("src/main/thrift"));
+        final GradleRunner relocatedRunner = cacheRunner(relocated);
+        final BuildResult restored = relocatedRunner.build();
+        assertThat(restored.task(":compileThrift").getOutcome()).isEqualTo(TaskOutcome.FROM_CACHE);
+
+        final String generated = "java".equals(generator) ?
+                                 "gen-java/com/linecorp/thrift/plugin/test/TestStruct.java"
+                                 : "gen-json/test.json";
+        final String output = "build/generated-sources/thrift/" + generated;
+        assertThat(relocated.resolve(output)).hasSameBinaryContentAs(projectDir.resolve(output));
+
+        Files.write(relocatedSource, Collections.singletonList("struct Replacement { 1: string value }"));
+        assertThat(relocatedRunner.build().task(":compileThrift").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+        if ("java".equals(generator)) {
+            assertThat(relocated.resolve(output)).doesNotExist();
+            assertThat(relocated.resolve("build/generated-sources/thrift/gen-java/Replacement.java")).exists();
+        } else {
+            assertThat(relocated.resolve(output)).content()
+                                                 .contains("Replacement")
+                                                 .doesNotContain("TestStruct");
+        }
+    }
+
+    @Test
+    public void rejectsIncludeOutsideCacheableSources() throws Exception {
+        final Path outside = Files.write(projectDir.resolve("outside.thrift"),
+                                         Collections.singletonList("struct Outside { 1: string value }"));
+        final Path sources = Files.createDirectories(projectDir.resolve("src/main/thrift"));
+        Files.write(sources.resolve("test.thrift"), Collections.singletonList(
+                "include \"" + outside.toUri().getPath() + "\"\nstruct Inside { 1: outside.Outside value }"));
+        Files.write(buildFile, Collections.singletonList(
+                "compileThrift {\n" +
+                "    thriftExecutableFile.set(file(\"" + thriftPathExpression + "\"))\n" +
+                "    autoDetectPlugin false\n" +
+                "    generator 'json'\n" +
+                "}\n"), StandardOpenOption.APPEND);
+
+        assertThat(cacheRunner(projectDir).buildAndFail().getOutput())
+                .contains("Thrift compilation read outside the declared source directory");
+    }
+
+    private GradleRunner cacheRunner(Path directory) {
+        return GradleRunner.create()
+                           .withProjectDir(directory.toFile())
+                           .withPluginClasspath()
+                           .withArguments("compileThrift", "--configuration-cache", "--build-cache");
     }
 
     @ParameterizedTest

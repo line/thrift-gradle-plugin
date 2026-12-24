@@ -94,6 +94,7 @@ public class ThriftPlugin implements Plugin<Project> {
 
         compileThriftTaskProvider.configure(task -> {
             task.getThriftExecutable().set(extension.getThriftExecutable());
+            task.getThriftExecutableFile().set(extension.getThriftExecutableFile());
             task.getNowarn().set(extension.getNowarn());
             task.getVerbose().set(extension.getVerbose());
             task.getStrict().set(extension.getStrict());

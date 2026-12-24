@@ -90,6 +90,24 @@ compileThrift {
 }
 ```
 
+### Build cache
+
+To cache generated outputs, enable the Gradle build cache and set `thriftExecutableFile` to the
+Thrift compiler binary. The plugin fingerprints the binary and the IDLs so a second checkout can
+restore the outputs. The compiler file takes precedence over `thriftExecutable`.
+
+```groovy
+compileThrift {
+    thriftExecutableFile.set(layout.projectDirectory.file('tools/thrift'))
+    generator 'java', 'generated_annotations=undated'
+}
+```
+
+Caching supports one source directory containing all relative includes, with no extra include directories
+or debug mode. Use either JSON or Java with `generated_annotations=undated` or
+`generated_annotations=suppress` and optional `jakarta_annotations`. A cache miss regenerates
+the full tree. Other configurations continue to use the incremental task action.
+
 ### Creating a custom task by extending CompileThrift
 
 You can create a custom task by extending CompileThrift with the following properties.
