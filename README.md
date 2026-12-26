@@ -158,3 +158,28 @@ tasks.named("compileJava") {
     dependsOn("customCompileThrift")
 }
 ```
+
+##### Kotlin DSL example
+
+With the Java and Thrift plugins applied, put the import at the top of `build.gradle.kts`.
+This example uses the custom task's output as a Java source directory and disables automatic
+Java generation by the default `compileThrift` task.
+
+```kotlin
+import com.linecorp.thrift.plugin.CompileThrift
+
+compileThrift {
+    autoDetectPlugin.set(false)
+}
+
+val customCompileThrift = tasks.register<CompileThrift>("customCompileThrift") {
+    thriftExecutable.set("thrift")
+    sourceItems.from(layout.projectDirectory.dir("idl"))
+    outputDir.set(layout.buildDirectory.dir("generated-sources/custom-thrift"))
+    generators.put("java", "private-members")
+}
+
+sourceSets.named("main") {
+    java.srcDir(customCompileThrift.flatMap { it.outputDir.dir("gen-java") })
+}
+```
