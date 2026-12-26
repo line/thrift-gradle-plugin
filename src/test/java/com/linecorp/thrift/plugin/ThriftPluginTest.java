@@ -24,6 +24,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
 import java.util.Collections;
+import java.util.stream.Stream;
 
 import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.GradleRunner;
@@ -31,9 +32,13 @@ import org.gradle.testkit.runner.TaskOutcome;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 public class ThriftPluginTest {
+    static Stream<String> gradleVersions() {
+        return Stream.of(System.getProperty("test.gradle.versions", "7.6,8.0,8.1").split(","));
+    }
+
     @TempDir
     Path projectDir;
 
@@ -66,7 +71,7 @@ public class ThriftPluginTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "7.6", "8.0", "8.1" })
+    @MethodSource("gradleVersions")
     public void generateNonJavaWithoutJavaPlugin(String version) throws Exception {
         copyFile(Paths.get("src/test/resources/test.thrift"), projectDir.resolve("src/main/thrift"));
         Files.write(buildFile,
@@ -125,11 +130,14 @@ public class ThriftPluginTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "7.6", "8.0", "8.1" })
+    @MethodSource("gradleVersions")
     public void generateJavaWithSimpleConfig(String version) throws Exception {
         copyFile(Paths.get("src/test/resources/test.thrift"), projectDir.resolve("src/main/thrift"));
+        final String javaVersion = System.getProperty("java.specification.version");
         Files.write(buildFile,
                     Collections.singletonList(
+                            "    assert System.getProperty('java.specification.version') == '" +
+                            javaVersion + "'\n" +
                             "    compileThrift {\n" +
                             "        thriftExecutable \"" + thriftPathExpression + "\"\n" +
                             "    }\n"),
@@ -157,7 +165,7 @@ public class ThriftPluginTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "7.6", "8.0", "8.1" })
+    @MethodSource("gradleVersions")
     public void generateWithConfigurationCache(String version) throws Exception {
         copyFile(Paths.get("src/test/resources/test.thrift"), projectDir.resolve("src/main/thrift"));
         Files.write(buildFile,
@@ -185,7 +193,7 @@ public class ThriftPluginTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "7.6", "8.0", "8.1" })
+    @MethodSource("gradleVersions")
     public void disableAutoDetectPlugin(String version) throws Exception {
         copyFile(Paths.get("src/test/resources/test.thrift"), projectDir.resolve("src/main/thrift"));
         Files.write(buildFile,
@@ -217,7 +225,7 @@ public class ThriftPluginTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "7.6", "8.0", "8.1" })
+    @MethodSource("gradleVersions")
     public void generateJavaChangeOutputDirectory(String version) throws Exception {
         copyFile(Paths.get("src/test/resources/test.thrift"), projectDir.resolve("src/main/thrift"));
         Files.write(buildFile,
@@ -251,7 +259,7 @@ public class ThriftPluginTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "7.6", "8.0", "8.1" })
+    @MethodSource("gradleVersions")
     public void generateJavaUsingDifferentSourceDirectory(String version) throws Exception {
         copyFile(Paths.get("src/test/resources/test.thrift"), projectDir.resolve("thrift"));
 
@@ -285,7 +293,7 @@ public class ThriftPluginTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "7.6", "8.0", "8.1" })
+    @MethodSource("gradleVersions")
     public void generateJavaMultipleSourceDirectory(String version) throws Exception {
         copyFile(Paths.get("src/test/resources/test.thrift"), projectDir.resolve("thrift1"));
         copyFile(Paths.get("src/test/resources/test2.thrift"), projectDir.resolve("thrift2"));
@@ -324,7 +332,7 @@ public class ThriftPluginTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "7.6", "8.0", "8.1" })
+    @MethodSource("gradleVersions")
     public void generateJavaMultipleSourceItem(String version) throws Exception {
         copyFile(Paths.get("src/test/resources/test.thrift"), projectDir.resolve("thrift1"));
         copyFile(Paths.get("src/test/resources/test2.thrift"), projectDir.resolve("thrift2"));
@@ -363,7 +371,7 @@ public class ThriftPluginTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "7.6", "8.0", "8.1" })
+    @MethodSource("gradleVersions")
     public void generateJava(String version) throws Exception {
         copyFile(Paths.get("src/test/resources/test.thrift"), projectDir.resolve("src/main/thrift"));
         Files.write(buildFile,
@@ -410,7 +418,7 @@ public class ThriftPluginTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "7.6", "8.0", "8.1" })
+    @MethodSource("gradleVersions")
     public void generateJavaUsingLazyPropertyApi(String version) throws Exception {
         copyFile(Paths.get("src/test/resources/test.thrift"), projectDir.resolve("src/main/thrift"));
         Files.write(buildFile,
@@ -457,7 +465,7 @@ public class ThriftPluginTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "7.6", "8.0", "8.1" })
+    @MethodSource("gradleVersions")
     public void generateNonJava(String version) throws Exception {
         copyFile(Paths.get("src/test/resources/test.thrift"), projectDir.resolve("src/main/thrift"));
         Files.write(buildFile,
@@ -505,7 +513,7 @@ public class ThriftPluginTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "7.6", "8.0", "8.1" })
+    @MethodSource("gradleVersions")
     public void generateNonJavaWithoutJavaFile(String version) throws Exception {
         copyFile(Paths.get("src/test/resources/test.thrift"), projectDir.resolve("src/main/thrift"));
         Files.write(buildFile,
@@ -554,7 +562,7 @@ public class ThriftPluginTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "7.6", "8.0", "8.1" })
+    @MethodSource("gradleVersions")
     public void incremental(String version) throws Exception {
         copyFile(Paths.get("src/test/resources/test.thrift"), projectDir.resolve("src/main/thrift"));
         Files.write(buildFile,

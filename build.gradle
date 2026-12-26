@@ -57,15 +57,29 @@ tasks.withType(Checkstyle).configureEach {
     }
 }
 
-// Test on multiple LTS versions to check if any API is removed in newer JDK.
-def javaVersions = [11, 17]
-javaVersions.each { version ->
-    def testOnSpecificVersion = tasks.register("testsOn$version", Test) {
+def legacyGradleVersions = ['7.6', '8.0', '8.1']
+def recentGradle8 = '8.14.9'
+def recentGradle9 = '9.9.4'
+
+tasks.named('test', Test).configure {
+    systemProperty 'test.gradle.versions', legacyGradleVersions.join(',')
+}
+
+// Each TestKit build runs on the same JDK as its test worker.
+def gradleVersionsByJdk = [
+        11: legacyGradleVersions,
+        17: legacyGradleVersions + [recentGradle8, recentGradle9],
+        21: [recentGradle8, recentGradle9],
+        25: [recentGradle9]
+]
+gradleVersionsByJdk.each { javaVersion, gradleVersions ->
+    def testOnSpecificVersion = tasks.register("testsOn$javaVersion", Test) {
         testClassesDirs = testing.suites.test.sources.output.classesDirs
         classpath = testing.suites.test.sources.runtimeClasspath
+        systemProperty 'test.gradle.versions', gradleVersions.join(',')
 
         javaLauncher = javaToolchains.launcherFor {
-            languageVersion = JavaLanguageVersion.of(version)
+            languageVersion = JavaLanguageVersion.of(javaVersion)
         }
     }
     tasks.named('check').configure {
