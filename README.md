@@ -90,6 +90,25 @@ compileThrift {
 }
 ```
 
+##### Kotlin DSL example
+
+This `build.gradle.kts` example generates Java sources from Thrift files in the `idl` directory.
+
+```kotlin
+plugins {
+    java
+    id("com.linecorp.thrift-gradle-plugin") version "0.6.1"
+}
+
+compileThrift {
+    thriftExecutable.set("thrift")
+    sourceItems.from(layout.projectDirectory.dir("idl"))
+}
+```
+
+Run `./gradlew compileThrift` to generate the sources. Set `thriftExecutable` to the compiler's path
+if `thrift` is outside your `PATH`.
+
 ### Creating a custom task by extending CompileThrift
 
 You can create a custom task by extending CompileThrift with the following properties.
