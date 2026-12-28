@@ -12,16 +12,18 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: |
-            11
-            17
             8
+            11
+            21
+            25
+            17
           architecture: x64
       - uses: actions/checkout@v3
         with:
           ref: ${{ github.event.pull_request.head.sha }}
 
       - name: Setup Gradle
-        uses: gradle/gradle-build-action@v2
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Execute Gradle build
         run: ./gradlew build --stacktrace

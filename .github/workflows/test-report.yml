@@ -7,9 +7,13 @@ on:
 jobs:
   report:
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      checks: write
+      contents: read
     steps:
       - name: Display test report
-        uses: dorny/test-reporter@v1.6.0
+        uses: dorny/test-reporter@v2
         with:
           artifact: test-results
           name: JUnit Tests
